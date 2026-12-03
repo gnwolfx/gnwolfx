@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Km recorridos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a73e8">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#14202b;--mut:#5d6b78;--ac:#1a73e8;--ok:#188038;--bad:#d93025;--bd:#dde3e9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161c;--card:#1a232c;--tx:#e8eef3;--mut:#9aa9b6;--ac:#6ea8fe;--ok:#5bd17f;--bad:#ff7b72;--bd:#2c3943;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10161c;--card:#1a232c;--tx:#e8eef3;--mut:#9aa9b6;--ac:#6ea8fe;--ok:#5bd17f;--bad:#ff7b72;--bd:#2c3943;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.big{font-size:56px;font-weight:700;line-height:1;text-align:center}
+.big small{font-size:20px;color:var(--mut);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.grid b{display:block;font-size:18px}
+.grid span{font-size:12px;color:var(--mut)}
+.row{display:flex;gap:8px;margin-top:12px}
+button{flex:1;padding:12px;border:0;border-radius:10px;font-size:16px;font-weight:600;color:#fff;background:var(--ac)}
+button.ok{background:var(--ok)}button.bad{background:var(--bad)}
+button.ghost{background:transparent;color:var(--ac);border:1px solid var(--bd)}
+button:disabled{opacity:.4}
+#st{font-size:13px;color:var(--mut);margin-top:10px;text-align:center;min-height:18px}
+svg{width:100%;height:auto;display:block}
+.trip{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--bd);font-size:14px}
+.trip:first-child{border-top:0}
+.trip.me{color:var(--ac);font-weight:700}
+a{color:var(--ac)}
+.pb{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin:8px 0}
+.pb i{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.tr{text-align:center;padding:8px 4px;border:1px solid var(--bd);border-radius:10px;font-size:12px}
+.tr .e{font-size:28px;display:block}
+.tr.lk{color:var(--mut)}
+.tr.lk .e{filter:grayscale(1);opacity:.3}
+#tb{display:none;background:var(--ok);color:#fff;padding:8px;border-radius:8px;text-align:center;font-weight:600;margin-top:8px}
+.tabs{display:flex;gap:6px;margin:8px 0}
+.tabs button{padding:8px 4px;font-size:13px;background:transparent;color:var(--ac);border:1px solid var(--bd)}
+.tabs button.on{background:var(--ac);color:#fff}
+input{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;font-size:16px;background:var(--bg);color:var(--tx)}
+.mut{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>🛣️ Km recorridos</h1>
+<div class="card">
+  <div class="big"><span id="km">0,00</span> <small>km</small></div>
+  <div class="grid">
+    <div><b id="tm">00:00:00</b><span>Tiempo</span></div>
+    <div><b id="sp">0,0</b><span>km/h actual</span></div>
+    <div><b id="av">0,0</b><span>km/h promedio</span></div>
+  </div>
+  <div class="row">
+    <button id="bGo" class="ok">Iniciar</button>
+    <button id="bPause" disabled>Pausar</button>
+    <button id="bStop" class="bad" disabled>Terminar</button>
+  </div>
+  <div id="st">Tocá Iniciar y permití el acceso a la ubicación.</div>
+</div>
+<div class="card">
+  <svg id="map" viewBox="0 0 320 180" aria-label="Recorrido"><rect width="320" height="180" rx="8" fill="none" stroke="var(--bd)"/><text x="160" y="94" text-anchor="middle" fill="var(--mut)" font-size="13">Tu recorrido aparece acá</text></svg>
+  <div class="row"><button id="bMaps" class="ghost" disabled>Ver ubicación en Google Maps</button></div>
+</div>
+<div class="card">
+  <b>🏆 Trofeos</b>
+  <div class="tabs" id="tabs"></div>
+  <div id="tb"></div>
+  <div id="tn" class="mut"></div>
+  <div class="pb"><i id="tp"></i></div>
+  <div id="tg" class="tg"></div>
+</div>
+<div class="card" style="display:none">
+  <b>🌎 Ranking global · <span id="rkt"></span></b>
+  <div id="rk" style="margin-top:6px"><span class="mut">Cargando ranking…</span></div>
+  <div style="margin-top:12px"><input id="nk" maxlength="20" placeholder="Tu nombre para el ranking" autocomplete="off"></div>
+  <div class="row"><button id="bNk">Unirme al ranking</button></div>
+  <div class="mut" style="margin-top:8px">Cada dispositivo informa sus propios km. Para que otros compitan, compartí el link con permiso de colaborador.</div>
+</div>
+<div class="card">
+  <b>Recorridos guardados</b>
+  <div id="hist" style="margin-top:6px"></div>
+  <div class="row"><button id="bClr" class="ghost">Borrar historial</button></div>
+</div>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var watchId=null,pts=[],dist=0,acc=0,runStart=0,running=false,last=null,speed=0,timer=null;
+var Q=[["Bronce","🥉"],["Plata","🥈"],["Oro","🥇"],["Platino","🏅"],["Leyenda","👑"]];
+var P={d:{n:"Día",g:[3,5,10,20,40],t:Q},m:{n:"Mes",g:[20,50,100,200,400],t:Q},q:{n:"Trimestre",g:[60,150,300,600,1200],t:Q},y:{n:"Año",g:[250,600,1200,2500,5000],t:Q},
+ t:{n:"Total",g:[1,5,10,25,50,100,250,500,1000],t:[["Primeros pasos","👟"],["Caminante","🥉"],["Explorador","🥈"],["Trotamundos","🥇"],["Medio centenar","🏅"],["Centurión","🏆"],["Leyenda","👑"],["Ruta sin fin","🚀"],["Mil kilómetros","🌎"]]}};
+var wl=null,sel="d",prev={},tbT=null,db=null,uid=null,docs=[],nick="";
+function fmt(n,d){return n.toFixed(d).replace(".",",")}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function dk(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function lget(k,def){try{var v=localStorage.getItem(k);return v==null?def:v}catch(e){return def}}
+function lset(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function getTotal(){return parseFloat(lget("totkm","0"))||0}
+function days(){try{return JSON.parse(lget("days","{}"))||{}}catch(e){return{}}}
+function qk(n){return n.getFullYear()+"-Q"+(Math.floor(n.getMonth()/3)+1)}
+function base(p){
+ if(p==="t")return getTotal();
+ var D=days(),n=new Date(),k=dk(n),s=0,Y=n.getFullYear(),Qn=Math.floor(n.getMonth()/3);
+ Object.keys(D).forEach(function(key){var y=+key.slice(0,4),m=+key.slice(5,7)-1,ok=false;
+  if(p==="d")ok=key===k;else if(p==="m")ok=key.slice(0,7)===k.slice(0,7);else if(p==="q")ok=y===Y&&Math.floor(m/3)===Qn;else ok=y===Y;
+  if(ok)s+=D[key]});
+ return s}
+function live(p){return base(p)+dist/1000}
+function hav(a,b){var R=6371000,r=Math.PI/180,dLa=(b.lat-a.lat)*r,dLo=(b.lng-a.lng)*r;
+ var x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)*Math.sin(dLo/2);
+ return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+function secs(){return acc+(running?(Date.now()-runStart)/1000:0)}
+function hms(s){s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return [h,m,c].map(function(v){return String(v).padStart(2,"0")}).join(":")}
+function setSt(t){$("st").textContent=t}
+function render(){
+ var s=secs(),km=dist/1000;
+ $("km").textContent=fmt(km,2);$("tm").textContent=hms(s);
+ $("sp").textContent=fmt(speed*3.6,1);
+ $("av").textContent=fmt(s>0?km/(s/3600):0,1);
+ trophies();
+}
+function trophies(){
+ var o=null;
+ Object.keys(P).forEach(function(p){var c=P[p],v=live(p),n=0;
+  c.g.forEach(function(g){if(v>=g)n++});
+  if(prev[p]!=null&&n>prev[p])o="🏆 ¡"+c.n+": trofeo “"+c.t[n-1][0]+"” desbloqueado!";
+  prev[p]=n});
+ if(o){var b=$("tb");b.textContent=o;b.style.display="block";clearTimeout(tbT);tbT=setTimeout(function(){b.style.display="none"},8000)}
+ var c=P[sel],v=live(sel),n=prev[sel],lo=n?c.g[n-1]:0,nx=c.g[n];
+ if(nx){$("tn").textContent=c.n+": "+fmt(v,2)+" km · te faltan "+fmt(nx-v,2)+" km para “"+c.t[n][0]+"”";$("tp").style.width=Math.min(100,(v-lo)/(nx-lo)*100)+"%"}
+ else{$("tn").textContent=c.n+": "+fmt(v,2)+" km · ¡los desbloqueaste todos!";$("tp").style.width="100%"}
+ $("tg").innerHTML=c.g.map(function(g,i){return '<div class="tr'+(v>=g?"":" lk")+'"><span class="e">'+c.t[i][1]+'</span><b>'+g+' km</b><br>'+esc(c.t[i][0])+'</div>'}).join("");
+}
+function tabs(){
+ $("tabs").innerHTML=Object.keys(P).map(function(p){return '<button data-p="'+p+'" class="'+(p===sel?"on":"")+'">'+P[p].n+'</button>'}).join("");
+ $("rkt").textContent=P[sel].n;
+}
+$("tabs").onclick=function(e){var p=e.target.getAttribute&&e.target.getAttribute("data-p");if(!p)return;sel=p;tabs();trophies();rank()};
+function mine(){
+ var n=new Date(),o={name:nick,total:getTotal(),dk:dk(n),d:base("d"),mk:dk(n).slice(0,7),m:base("m"),qk:qk(n),q:base("q"),yk:String(n.getFullYear()),y:base("y")};return o}
+function sync(){
+ if(!db||!uid||!nick)return;
+ db.doc("lb/"+uid).set(mine()).catch(function(){setSt("No se pudo actualizar el ranking.")});
+}
+function rank(){
+ var el=$("rk");
+ if(!db){el.innerHTML='<span class="mut">Ranking no disponible en esta vista.</span>';return}
+ var n=new Date(),k=dk(n),cur={d:["dk",k],m:["mk",k.slice(0,7)],q:["qk",qk(n)],y:["yk",String(n.getFullYear())]},L=docs.filter(function(o){
+  if(typeof o.name!=="string")return false;
+  if(sel==="t")return o.total>0;
+  return o[cur[sel][0]]===cur[sel][1]&&o[sel]>0}).map(function(o){return{id:o.id,name:o.name,v:sel==="t"?o.total:o[sel]}});
+ L.sort(function(a,b){return b.v-a.v});
+ if(!L.length){el.innerHTML='<span class="mut">Todavía no hay nadie en este ranking.</span>';return}
+ el.innerHTML=L.slice(0,10).map(function(o,i){var m=o.id===uid?" me":"",med=["🥇","🥈","🥉"][i]||(i+1)+".";
+  return '<div class="trip'+m+'"><span>'+med+" "+esc(o.name)+'</span><span>'+fmt(o.v,2)+' km</span></div>'}).join("");
+}
+$("bNk").onclick=function(){
+ var v=$("nk").value.trim().slice(0,20);
+ if(!v){setSt("Escribí un nombre para unirte al ranking.");return}
+ nick=v;lset("nick",v);
+ if(!db||!uid){setSt("No se pudo unir: abrí la app desde el link compartido e iniciá sesión.");return}
+ sync();setSt("Listo, ya competís como “"+v+"”.");
+};
+function onPos(p){
+ var c=p.coords,pt={lat:c.latitude,lng:c.longitude,t:p.timestamp};
+ $("bMaps").disabled=false;$("bMaps").dataset.ll=pt.lat+","+pt.lng;
+ if(c.accuracy>40){setSt("Señal GPS débil (±"+Math.round(c.accuracy)+" m). Esperando mejor precisión…");return}
+ setSt("GPS activo (±"+Math.round(c.accuracy)+" m)");
+ if(last){
+  var d=hav(last,pt),dt=(pt.t-last.t)/1000;
+  if(d<Math.max(4,c.accuracy*0.4)||dt<=0)return;
+  if(d/dt>70)return;
+  dist+=d;speed=c.speed!=null&&c.speed>=0?c.speed:d/dt;
+ }
+ last=pt;pts.push(pt);draw();render();
+}
+function onErr(e){
+ var m={1:"Permiso de ubicación denegado. Activalo en los ajustes del navegador.",2:"No se pudo obtener la ubicación.",3:"Se agotó el tiempo esperando el GPS."};
+ setSt(m[e.code]||"Error de ubicación.");
+}
+function draw(){
+ var svg=$("map");
+ if(pts.length<2)return;
+ var la=pts.map(function(p){return p.lat}),lo=pts.map(function(p){return p.lng});
+ var mnLa=Math.min.apply(null,la),mxLa=Math.max.apply(null,la),mnLo=Math.min.apply(null,lo),mxLo=Math.max.apply(null,lo);
+ var k=Math.cos(((mnLa+mxLa)/2)*Math.PI/180),w=Math.max((mxLo-mnLo)*k,1e-5),h=Math.max(mxLa-mnLa,1e-5);
+ var sc=Math.min(280/w,140/h),ox=(320-w*sc)/2,oy=(180-h*sc)/2;
+ var xy=pts.map(function(p){return [(ox+(p.lng-mnLo)*k*sc).toFixed(1),(oy+(mxLa-p.lat)*sc).toFixed(1)]});
+ var a=xy[0],b=xy[xy.length-1];
+ svg.innerHTML='<rect width="320" height="180" rx="8" fill="none" stroke="var(--bd)"/>'+
+ '<polyline points="'+xy.map(function(q){return q.join(",")}).join(" ")+'" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+
+ '<circle cx="'+a[0]+'" cy="'+a[1]+'" r="5" fill="var(--ok)"/><circle cx="'+b[0]+'" cy="'+b[1]+'" r="5" fill="var(--bad)"/>';
+}
+function start(){
+ if(!navigator.geolocation){setSt("Este dispositivo no tiene geolocalización.");return}
+ if(running)return;
+ running=true;runStart=Date.now();last=null;
+ try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){wl=l}).catch(function(){})}catch(e){}
+ watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+ timer=setInterval(render,1000);
+ $("bGo").disabled=true;$("bPause").disabled=false;$("bStop").disabled=false;
+ setSt("Buscando señal GPS…");
+}
+function pause(){
+ if(!running)return;
+ acc=secs();running=false;speed=0;
+ try{if(wl){wl.release();wl=null}}catch(e){}
+ navigator.geolocation.clearWatch(watchId);clearInterval(timer);
+ $("bGo").disabled=false;$("bGo").textContent="Reanudar";$("bPause").disabled=true;
+ setSt("En pausa");render();
+}
+function load(){try{return JSON.parse(lget("trips","[]"))}catch(e){return[]}}
+function hist(){
+ var a=load(),el=$("hist");
+ if(!a.length){el.innerHTML='<div class="mut" style="margin-top:6px">Todavía no hay recorridos.</div>';return}
+ el.innerHTML=a.map(function(t){return '<div class="trip"><span>'+esc(t.d)+'</span><span>'+fmt(t.km,2)+' km · '+hms(t.s)+'</span></div>'}).join("");
+}
+function stop(){
+ if(running)pause();
+ var km=dist/1000,s=acc,ok=km>0.005;
+ if(ok){
+  var a=load();a.unshift({d:new Date().toLocaleString("es-AR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),km:km,s:s});
+  lset("trips",JSON.stringify(a.slice(0,30)));hist();
+  lset("totkm",String(getTotal()+km));
+  var D=days(),k=dk(new Date());D[k]=(D[k]||0)+km;lset("days",JSON.stringify(D));
+  setSt("Recorrido guardado: "+fmt(km,2)+" km");
+ }else setSt("Recorrido muy corto, no se guardó.");
+ dist=0;acc=0;pts=[];last=null;speed=0;
+ $("bGo").disabled=false;$("bGo").textContent="Iniciar";$("bPause").disabled=true;$("bStop").disabled=true;
+ $("map").innerHTML='<rect width="320" height="180" rx="8" fill="none" stroke="var(--bd)"/><text x="160" y="94" text-anchor="middle" fill="var(--mut)" font-size="13">Tu recorrido aparece acá</text>';
+ render();if(ok)sync();
+}
+$("bGo").onclick=start;$("bPause").onclick=pause;$("bStop").onclick=stop;
+$("bMaps").onclick=function(){var ll=$("bMaps").dataset.ll;if(ll)window.open("https://www.google.com/maps/search/?api=1&query="+ll,"_blank")};
+$("bClr").onclick=function(){lset("trips","[]");hist()};
+nick=lget("nick","");$("nk").value=nick;
+tabs();hist();render();
+(async function(){
+ try{
+  if(!window.claude||!claude.use){$("rk").innerHTML='<span class="mut">Ranking no disponible en esta vista.</span>';return}
+  var u=await claude.use("user");db=await claude.use("db");
+  if(u){try{uid=await u.id()}catch(e){}}
+  if(!db){rank();return}
+  var t=setTimeout(function(){$("rk").innerHTML='<span class="mut">No se pudo cargar el ranking todavía.</span>'},10000);
+  db.collection("lb").limit(300).onSnapshot(function(s){clearTimeout(t);docs=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});rank()},function(){clearTimeout(t);$("rk").innerHTML='<span class="mut">Ranking no disponible.</span>'});
+  sync();
+ }catch(e){$("rk").innerHTML='<span class="mut">Ranking no disponible.</span>'}
+})();
+})();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
